@@ -66,10 +66,11 @@ internal static class Light
     }
     public static void ShowMenu(Button b, params (string, Action)[] actions)
     {
-        var menu = new ContextMenu { PlacementTarget = b, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
+        var menu = new ContextMenu();
         foreach (var (title, fn) in actions)
             menu.Items.Add(Ui.Option(title, fn));
-        menu.IsOpen = true;
+        Flyouts.Style(menu);
+        Flyouts.Open(menu, b);
     }
     public static CheckBox Check(bool toggle = false)
     {

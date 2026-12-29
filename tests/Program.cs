@@ -59,6 +59,23 @@ internal static class Checks
             IsFolder = true
         }, 1), "folder selection");
         Verify(new RecycleGuard(() => true).PreDeleteItem(0, 0) < 0, "refuse non-recyclable operation");
+        string? chosen = null;
+        config.Current = "娱乐";
+        var scenes = Flyouts.Scenes(config, key => chosen = key);
+        var options = scenes.Items.OfType<MenuItem>().ToArray();
+        Verify(options.Single(item => item.IsChecked).Header.Equals("娱乐"), "current scene highlighted");
+        options.Single(item => item.Header.Equals("日常")).RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+        Verify(chosen == "日常", "scene callback");
+        var card = new Card(config, new Box("文档", [doc], 50, 2, new Rect(0, 0, 200, 160)),
+            (action, _, value) => chosen = action + "/" + value, "晴");
+        var header = (Grid)((DockPanel)((Border)card.Content).Child).Children[0];
+        var actions = header.ContextMenu!.Items.OfType<MenuItem>().ToDictionary(item => (string)item.Header);
+        var sizes = actions["卡片大小"].Items.OfType<MenuItem>().ToArray();
+        Verify(actions.Count == 8 && actions["位置与显示器"].Items.Count == 3, "card menu actions");
+        Verify(sizes.Length == 5 && sizes.Single(item => item.IsChecked).Header.Equals("自动"), "size menu");
+        sizes.Single(item => item.Header.Equals("紧凑")).RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+        Verify(chosen == "size/紧凑", "resize callback");
+        card.Close();
         Console.WriteLine($"{passed} checks passed.");
         if (args.Contains("--preview"))
             Preview();

@@ -24,16 +24,6 @@ internal sealed partial class Manager
         headline.Text = show ? "布局与设置" : Draft.Current;
         Count();
     }
-    static string Sign(string name) => name switch
-    {
-        "日常" => "\uE80F",
-        "科研" => "\uE9D2",
-        "学习" => "\uE8F1",
-        "娱乐" => "\uE7FC",
-        "汇报" => "\uE7F4",
-        "纯净" => "\uE753",
-        _ => "\uECAA"
-    };
     void SceneRail()
     {
         rail.Children.Clear();
@@ -51,7 +41,7 @@ internal sealed partial class Manager
             btn.ToolTip = k;
             System.Windows.Automation.AutomationProperties.SetName(btn, k);
             var grid = Ui.GridOf(23, 0, 17);
-            Ui.Add(grid, Ui.Glyph(Sign(k), 17, color));
+            Ui.Add(grid, Flyouts.SceneIcon(k, 23));
             var name = T(k, 14, color, selected);
             name.Margin = new(10, 0, 0, 0);
             Ui.Add(grid, name, 1);

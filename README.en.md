@@ -10,8 +10,10 @@ A Windows 11 desktop organizer with movable cards, locally suggested app categor
 
 1. Exit other desktop organizers. Extract the entire ZIP to a permanent folder and run `GridDesk.exe`. The unsigned preview bundles .NET 10 and runs as your normal user.
 2. Select a scene, review the app list and choose **预览布局** to preview. **应用到桌面** applies the cards and hides the native desktop icons.
-3. Drag a header to snap a card to the grid. The three-dot menu includes card sizes. Double-click the tray icon to return to settings.
+3. Drag a header to snap a card to the grid. Click the scene name in the weather bar to switch between daily work (日常) and games (娱乐). Use the three-dot menu to change the card size or move the card to another display. Double-click the tray icon to return to settings.
 4. To restore Windows, right-click the tray icon and select **退出并恢复 Windows 桌面**. If necessary run `GridDesk.exe --recover` and check Windows' Show desktop icons setting.
+
+![Card menu, size options, display placement and scene picker](docs/menus.png)
 
 ## Behavior and limits
 

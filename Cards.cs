@@ -332,6 +332,7 @@ internal class Card : Window
             var options = new ContextMenu();
             options.Items.Add(Ui.Option("查看待归入应用", () => act("inbox", null, null)));
             GridOptions(options);
+            Flyouts.Style(options);
             bar.ContextMenu = options;
             surface.Children.Add(bar);
             DragHeader(title);
@@ -341,25 +342,22 @@ internal class Card : Window
         {
             outer.CornerRadius = new(config.Glass ? 8 : 27);
             surface.Margin = new(12, 0, 12, 0);
-            var strip = Ui.GridOf(32, 0, 1, 84, 38);
+            var strip = Ui.GridOf(32, 0, 1, 100, 38);
             Ui.Add(strip, Ui.Sky());
             Weather = Ui.Text(weather, 14);
             Weather.ToolTip = weather + (cfg.Online ? " · Open-Meteo" : "");
             Weather.Margin = new(6, 0, 5, 0);
             Ui.Add(strip, Weather, 1);
             Ui.Add(strip, new Border { Background = Ui.Brush("#55EEF8FF"), Margin = new(0, 14, 0, 14) }, 2);
-            var modes = Ui.Btn(cfg.Current + "  ﹀", () => { });
+            var modes = Ui.Btn("", () => { });
             modes.ToolTip = "切换场景 · " + cfg.Current;
-            modes.Content = Ui.Text(cfg.Current + "  ﹀", 13);
-            modes.Padding = new(3, 6, 3, 6);
-            modes.Background = Brushes.Transparent;
-            modes.Click += (_, _) =>
-            {
-                var menu = new ContextMenu { PlacementTarget = modes, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
-                foreach (string k in cfg.Scenes.Keys)
-                    menu.Items.Add(Ui.Option((k == cfg.Current ? "✓   " : "     ") + k, () => act("scene", null, k)));
-                menu.IsOpen = true;
-            };
+            modes.Content = Flyouts.SwitchLabel(cfg.Current);
+            modes.Height = 34;
+            modes.Padding = new(4, 0, 4, 0);
+            modes.Margin = new(8, 0, 2, 0);
+            modes.Background = Ui.Brush("#23FFFFFF");
+            System.Windows.Automation.AutomationProperties.SetName(modes, "切换场景，当前为" + cfg.Current);
+            modes.Click += (_, _) => Flyouts.Open(Flyouts.Scenes(cfg, k => act("scene", null, k)), modes);
             Ui.Add(strip, modes, 3);
             var gear = Ui.Btn("", () => act("manage", null, null));
             gear.ToolTip = "管理桌面";
@@ -370,6 +368,7 @@ internal class Card : Window
             var options = new ContextMenu();
             GridOptions(options);
             options.Items.Add(Ui.Option("管理桌面…", () => act("manage", null, null)));
+            Flyouts.Style(options);
             strip.ContextMenu = options;
             surface.Children.Add(strip);
             DragHeader(Weather);
@@ -394,26 +393,32 @@ internal class Card : Window
         more.Width = 28;
         more.Height = 30;
         more.ToolTip = "分组菜单";
-        more.Background = Brushes.Transparent;
+        more.Background = Ui.Brush("#12FFFFFF");
         System.Windows.Automation.AutomationProperties.SetName(more, "分组菜单");
         Ui.Add(header, more, 2);
         var menuGroup = new ContextMenu();
-        menuGroup.Items.Add(Ui.Option("管理桌面…", () => act("manage", null, null)));
-        menuGroup.Items.Add(Ui.Option("隐藏这组", () => act("mute", null, box.Title)));
-        menuGroup.Items.Insert(1, Ui.Option("更换分类图标…", () => Dispatcher.BeginInvoke(() => Badges.Pick(more, cfg, box.Title, k => act("badge", null, k)))));
+        menuGroup.Items.Add(new Separator());
+        menuGroup.Items.Add(Ui.Option("管理桌面", () => act("manage", null, null)));
+        menuGroup.Items.Add(Ui.Option("更换分类图标", () => Dispatcher.BeginInvoke(() => Badges.Pick(more, cfg, box.Title, k => act("badge", null, k)))));
         var dimensions = new MenuItem { Header = "卡片大小" };
-        foreach (var (mode, label) in new[] { ("自动", "自动 · 随内容调整"), ("紧凑", "紧凑 · 最多两行"), ("窄卡", "窄卡 · 两列两行"), ("单行", "单行 · 滚动浏览"), ("展开", "展开 · 按数量增高") })
+        foreach (var (mode, label) in new[] { ("自动", "随内容调整"), ("紧凑", "最多两行"), ("窄卡", "两列两行"), ("单行", "滚动浏览"), ("展开", "按数量增高") })
         {
-            var pick = Ui.Option(label, () => act("size", null, mode));
+            var pick = Ui.Option(mode, () => act("size", null, mode));
+            pick.InputGestureText = label;
             pick.IsChecked = cfg.S.CardSizes.GetValueOrDefault(box.Title, "自动") == mode;
+            if (pick.IsChecked)
+                dimensions.InputGestureText = mode;
             dimensions.Items.Add(pick);
         }
         menuGroup.Items.Add(dimensions);
         GridOptions(menuGroup);
-        menuGroup.Items.Add(Ui.Option("重新自动排列当前场景", () => act("reset", null, null)));
+        menuGroup.Items.Add(Ui.Option("隐藏这组", () => act("mute", null, box.Title)));
+        menuGroup.Items.Add(new Separator());
+        menuGroup.Items.Add(Ui.Option("重排当前场景", () => act("reset", null, null)));
         menuGroup.Items.Add(Ui.Option("退出并恢复桌面", () => act("exit", null, null)));
+        Flyouts.Style(menuGroup, 222, Flyouts.Title(cfg, box.Title, box.Items.Length));
         header.ContextMenu = menuGroup;
-        more.Click += (_, _) => { menuGroup.PlacementTarget = more; menuGroup.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom; menuGroup.IsOpen = true; };
+        more.Click += (_, _) => Flyouts.Open(menuGroup, more);
         header.MouseLeftButtonDown += (_, e) => { if (!more.IsMouseOver) BeginMove(e); };
         surface.Children.Add(header);
         var grid = new Grid { Margin = new Thickness(0, 2, 0, 1) };
@@ -510,13 +515,12 @@ internal class Card : Window
                 }
                 var recycle = Ui.Option("移到回收站…", RecycleHere);
                 recycle.InputGestureText = "Delete";
-                recycle.Icon = Ui.Glyph("\uE74D", 14, "#B13A43");
                 menu.Items.Add(recycle);
                 menu.Opened += (_, _) =>
                 {
                     if (!selection.Contains(cell))
                         SelectFile(cell);
-                    recycle.Header = selection.Count > 1 ? $"将选中的 {selection.Count} 个文件移到回收站…" : "移到回收站…";
+                    recycle.Header = selection.Count > 1 ? $"将选中的 {selection.Count} 项移到回收站…" : "移到回收站…";
                 };
                 menu.PreviewKeyDown += (_, e) =>
                 {
@@ -531,6 +535,14 @@ internal class Card : Window
                 };
             }
             cell.ContextMenu = menu;
+            cell.ContextMenuOpening += StyleOnce;
+            static void StyleOnce(object sender, ContextMenuEventArgs e)
+            {
+                var element = (FrameworkElement)sender;
+                element.ContextMenuOpening -= StyleOnce;
+                if (element.ContextMenu is ContextMenu popup)
+                    Flyouts.Style(popup, 260);
+            }
             cell.AllowDrop = true;
             cell.Drop += (_, e) => { if (e.Data.GetData("GridDesk.Id") is string id) { act("move", item, id); e.Handled = true; } };
             Ui.Add(grid, cell, index % box.Columns, index / box.Columns);
