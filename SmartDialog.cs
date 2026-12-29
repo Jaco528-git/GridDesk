@@ -3,6 +3,7 @@ namespace GridDesk;
 internal sealed partial class Manager
 {
 
+
     readonly LinkedList<Config> history = new();
     void Remember()
     {
@@ -36,7 +37,7 @@ internal sealed partial class Manager
     IEnumerable<string> CategoryChoices(Entry item)
     {
         var groups = Config.Groups.Concat(Draft.Categories.Values).Distinct().Where(k => k != Selection.Pending);
-        return item.IsFile ? groups : groups.Where(k => k is not ("文件夹" or "文档" or "图片" or "其他文件" or "压缩包"));
+        return item.IsFile ? groups : groups.Where(k => k is not ("文件夹" or "文档" or "图片" or "其他文件" or "压缩包" or "安装包"));
     }
     void Assign(Entry e, string? key)
     {
@@ -106,7 +107,7 @@ internal sealed partial class Manager
     {
         if (filters.SelectedIndex == 3)
         {
-            var incoming = Filtered().Where(e => !Seen(e) && Selection.Safe(e) && !Selection.Unclear(Draft, e) && !Draft.S.Muted.Contains(Draft.Category(e))).Select(e => new Selection.Proposal(e, Sections.Sub(Draft, e), false)).ToList();
+            var incoming = Filtered().Where(e => !Seen(e) && Selection.Safe(e) && !Selection.Unclear(Draft, e) && !Draft.IsMuted(e)).Select(e => new Selection.Proposal(e, Sections.Sub(Draft, e), false)).ToList();
             if (incoming.Count == 0)
             {
                 summary.Text = "没有可直接确认的建议，请手动选择分类。";
@@ -124,7 +125,7 @@ internal sealed partial class Manager
         }
         if (filters.SelectedIndex == 4)
         {
-            MessageBox.Show(this, "请先点“选择分类”。确认用途后，可以回到全部应用使用智能勾选。", "智能勾选");
+            MessageBox.Show(this, "用途不明确的项目不会自动勾选。你可以手动勾选，先放进「待分类」卡片，也可以点「选择分类」。", "智能勾选");
             return;
         }
         var available = Selection.Suggestions(Draft, Filtered());

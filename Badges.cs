@@ -25,6 +25,13 @@ internal static class Badges
         ["压缩包"] = ("#C29BF2", "#8551BE"),
         ["其他文件"] = ("#A4B8C8", "#4F667F"),
         ["辅助组件"] = ("#749EC5", "#42628B"),
+        ["Office"] = ("#FF9857", "#E44828"),
+        ["本地模型"] = ("#53AFCA", "#245990"),
+        ["Agent 平台"] = ("#AD90F7", "#6648C8"),
+        ["AI 对话"] = ("#70CBBB", "#218F82"),
+        ["AI 插件"] = ("#7A9DFF", "#4452CE"),
+        ["音乐与音频"] = ("#FF829B", "#DB3155"),
+        ["安装包"] = ("#54B8E8", "#2366C8"),
         ["待分类"] = ("#F5B564", "#B7702E")
     };
     static readonly Dictionary<string, ImageSource> cache = new();
@@ -32,6 +39,28 @@ internal static class Badges
     {
         if (config.Badges.TryGetValue(category, out var chosen) && Palette.ContainsKey(chosen))
             return chosen;
+        var parent = Sections.Parent(category);
+        if (parent != category)
+        {
+            var label = Sections.Caption(category);
+            if (Palette.ContainsKey(label))
+                return label;
+            if (config.Badges.TryGetValue(parent, out var p) && Palette.ContainsKey(p))
+                return p;
+            return label switch
+            {
+                "AI 编程" => "数据与编程",
+                "网盘与同步" => "文件夹",
+                "工作与会议" => "日常办公",
+                "游戏语音" => "游戏",
+                "文档与协作" => "文档",
+                "搜索与文件管理" => "文件夹",
+                "网络与远程" => "浏览器",
+                "图片与壁纸" => "图片",
+                "终端与命令行" => "数据与编程",
+                _ => parent
+            };
+        }
         if (category.StartsWith("下载 · "))
             category = category[5..];
         if (Palette.ContainsKey(category))
@@ -78,6 +107,38 @@ internal static class Badges
                 var tint = Ui.Brush(colors.end);
                 switch (key)
                 {
+                    case "Office":
+                        Tile(6, 8, 13, 17, 2, mist);
+                        Tile(10, 6, 16, 19, 2, white);
+                        Stroke("M14,11 H22 M14,15 H22 M14,19 H19", 1.9, tint);
+                        break;
+                    case "本地模型":
+                        Stroke("M16,5 L26,10 L16,15 L6,10 Z M6,10 V21 L16,27 L26,21 V10 M16,15 V26", 2.1);
+                        break;
+                    case "Agent 平台":
+                        Stroke("M16,10 V6 M5,15 V20 M27,15 V20", 2.2);
+                        Dot(16, 6, 2);
+                        Tile(7, 10, 18, 15, 4, white);
+                        Tile(11, 14, 3, 5, 1.5, tint);
+                        Tile(18, 14, 3, 5, 1.5, tint);
+                        break;
+                    case "AI 对话":
+                        Tile(5, 7, 22, 16, 6, white);
+                        Fill("M10,21 V27 L17,22 Z");
+                        Dot(11, 15, 1.4, tint);
+                        Dot(16, 15, 1.4, tint);
+                        Dot(21, 15, 1.4, tint);
+                        break;
+                    case "AI 插件":
+                        Stroke("M12,6 V12 M20,6 V12 M16,20 V26", 2.5);
+                        Fill("M8,11 H24 V15 Q24,22 16,22 Q8,22 8,15 Z");
+                        break;
+                    case "音乐与音频":
+                        Stroke("M12,21 V10 L24,7 V18", 2.2);
+                        Stroke("M12,13 L24,10", 1.8);
+                        Dot(9.5, 22, 3.6);
+                        Dot(21.5, 19, 3.6);
+                        break;
                     case "文献与写作":
                         Fill("M5.7,8 Q11,6.6 15,9.6 V25 Q10.9,22 5.7,23.7Z", ice);
                         Fill("M17,9.6 Q21,6.6 26.3,8 V23.7 Q21,22 17,25Z");
@@ -171,6 +232,12 @@ internal static class Badges
                         Tile(5.5, 6.8, 21, 18.4, 3, white);
                         Dot(12, 12.6, 2.4, Ui.Brush("#FFB53B"));
                         Fill("M7.3,21 L12,16 L15,19 L20,13.2 L24.6,18 V23.2 H7.3Z", tint);
+                        break;
+                    case "安装包":
+                        Fill("M5,13 L16,18 L27,13 V23 L16,28 L5,23Z", ice);
+                        Fill("M16,18 L27,13 V23 L16,28Z", mist);
+                        Stroke("M6,11 L10,9 M22,9 L26,11 M16,5 V14 M12,10 L16,14 L20,10", 2.25);
+                        Stroke("M16,19 V26", 1.3, tint);
                         break;
                     case "压缩包":
                         Tile(7.5, 5, 17, 22, 3, white);

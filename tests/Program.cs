@@ -59,6 +59,36 @@ internal static class Checks
             IsFolder = true
         }, 1), "folder selection");
         Verify(new RecycleGuard(() => true).PreDeleteItem(0, 0) < 0, "refuse non-recyclable operation");
+        foreach (string ext in new[] { "exe", "MSI", "msix", "appx", "msixbundle", "appxbundle", "com", "msp", "appinstaller" })
+            Verify(Catalog.FileGroup("Setup." + ext) == "安装包", "package ." + ext);
+
+        var installer = new Entry("file:demo", "Setup.exe",
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "Setup.exe"), "安装包", IsFile: true);
+        var package = installer with { Id = "file:second", Name = "Demo.msi", Path = Path.Combine(Catalog.Downloads, "Demo.msi"), IsDownload = true };
+        Entry[] packages = [installer, package];
+        Verify(config.DesktopGroups(packages).Single().Count() == 2 && config.Inbox(packages) == 0, "one package card, no installer review");
+        Verify(!Card.OpenClick(installer, 1) && Card.OpenClick(installer, 2), "select before running installer");
+        Verify(Recycle.Eligible(installer) && !Recycle.Eligible(installer with { IsFile = false, Id = "app:demo" }), "protect app entries");
+        Verify(screen.IsOther(LayoutEngine.Plan(config, packages, screen, []).Single(x => x.Title == "安装包").Bounds), "package card prefers left screen");
+        config.IncludeDownloads = false;
+        Verify(config.DesktopGroups(packages).Single().Count() == 1, "download directory opt-in");
+        config.Current = "娱乐";
+        Verify(!config.DesktopGroups(packages).Any(), "entertainment packages opt-in");
+
+        var ai = new[] { "ChatGPT", "Claude", "WorkBuddy", "ZCode", "LM Studio", "Cockpit Tools" }
+            .Select(n => new Entry(n, n, "", "AI 助手")).ToArray();
+        var grouped = Config.New(ai);
+        foreach (var item in ai)
+            grouped.S.Set(item, true);
+        Box Parent() => LayoutEngine.Plan(grouped, ai, screen, []).Single(x => x.Title == "AI 助手");
+        var inner = Parent().Inner;
+        Verify(inner?.Count == 2 && !inner.Framed(ai[4]) && !inner.Framed(ai[5]), "two panels and two unboxed apps");
+        grouped.S.Set(ai[0], false);
+        Verify(Parent().Inner == null, "five items stay flat");
+        grouped.S.Set(ai[0], true);
+        grouped.S.Present("AI 助手", "图标平铺");
+        Verify(Parent().Inner == null && grouped.Scenes["娱乐"].Nested("AI 助手"), "independent presentation");
+        Verify(Sections.Sub(grouped, new Entry("office", "Microsoft Outlook", "", "日常办公")) == "Office", "Office category");
         string? chosen = null;
         config.Current = "娱乐";
         var scenes = Flyouts.Scenes(config, key => chosen = key);

@@ -496,6 +496,7 @@ internal sealed class Host : IDisposable
             w = new Card(config, tile, (op, e, key) => app.Dispatcher.BeginInvoke(() => { if (cards.Contains(w!)) ActionFor(w!, op, e, key); }), weatherText, selection);
             w.RecycleSelection = batch => app.Dispatcher.BeginInvoke(() => { if (cards.Contains(w)) RecycleFiles(w, batch); });
             w.SnapPreview = () => PrepareSnap(tile.Title);
+            w.Editing = () => manager != null;
             cards.Add(w);
             w.Show();
             Native.Lower(new WindowInteropHelper(w).Handle);
@@ -666,7 +667,11 @@ internal sealed class Host : IDisposable
                     if (from == null || e == null || from.Id == e.Id)
                         return;
                     var dest = op == "append" ? e.Name : next.CardGroup(e);
-                    if (dest != next.CardGroup(from) && MessageBox.Show("将此项目在所有场景的分类改为“" + dest + "”？文件位置不变。", "更改分类", MessageBoxButton.OKCancel) != MessageBoxResult.OK)
+                    bool nested = s.Nested(card.Box.Title);
+                    if (nested && op == "move" && card.Box.Inner?.Framed(e) != true)
+                        dest = card.Box.Title;
+                    bool reorder = nested && dest == next.Category(from);
+                    if (!reorder && dest != next.CardGroup(from) && MessageBox.Show("将此项目在所有场景的分类改为“" + dest + "”？文件位置不变。", "更改分类", MessageBoxButton.OKCancel) != MessageBoxResult.OK)
                         return;
                     next.Move(from, dest, op == "append" ? null : e.Id, entries);
                     break;
@@ -719,6 +724,7 @@ internal sealed class Host : IDisposable
         if (!closing)
             Menu();
     }
+
     public void Exit()
     {
         if (closing)

@@ -18,11 +18,12 @@ A Windows 11 desktop organizer with movable cards, locally suggested app categor
 ## Behavior and limits
 
 - **日常** and **娱乐** have separate selections and layouts. Search expands matching groups. New apps wait in **待归入** for review.
+- The **框内分组** option groups apps inside a single draggable card when six or more apps are visible and at least two groups have two or more members each. Singletons stay unboxed. Each scene can also use separate cards or a flat grid.
 - Click an app to launch it. Double-click files and folders to open them. Start a marquee in the gaps inside a card or Ctrl-click across cards. Press Esc to clear.
 - **从当前场景隐藏** hides an entry. **移到回收站** acts on the original files and folders, including folder contents. Verify the confirmation list. Interrupted operations may complete only partially. No permanent-delete command is provided.
 - One primary and one secondary screen at the same scale are supported. Third-party widget detection depends on window styles. Moving external widgets is opt-in.
 - Settings and logs are in `%LOCALAPPDATA%\GridDesk`. Backups may contain personal paths. App discovery uses local desktop, Start Menu, registry and AppsFolder entries.
-- Downloads integration, login startup and online weather are off by default. When enabled, Downloads reads only the top level. Installers are queued for review. Weather sends city queries and coordinates to [Open-Meteo](https://open-meteo.com/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- Downloads integration, login startup and online weather are off by default. When enabled, Downloads reads only the top level. Loose EXE, MSI and MSIX files from the desktop and enabled Downloads folder appear together under **安装包**. Single-click to select, double-click to run. Review paths before recycling as some EXEs are portable apps. Weather sends city queries and coordinates to [Open-Meteo](https://open-meteo.com/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
 Build on Windows with the .NET 10 SDK. The tests use synthetic entries and do not take over your desktop.
 

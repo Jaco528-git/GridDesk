@@ -64,6 +64,7 @@ internal static class Ui
         return panel;
     }
     public static Border Frame(UIElement content, double radius, Brush fill, string border = "#54FFFFFF") => new() { CornerRadius = new(radius), Background = fill, BorderBrush = Brush(border), BorderThickness = new(1), Child = content };
+
 }
 internal static class Icons
 {
@@ -159,7 +160,7 @@ internal static class Icons
     }
     internal static void Small(Entry e, Border target)
     {
-        if (e.IsDownload || e.Path.Length == 0)
+        if (e.IsDownload || e.Group == "安装包" || e.Path.Length == 0)
         {
             target.Child = Art(e, 27);
             return;
@@ -201,7 +202,7 @@ internal static class Icons
     }
     public static FrameworkElement Art(Entry e, int size)
     {
-        if (e.IsDownload)
+        if (e.IsDownload || e.Group == "安装包")
         {
             var key = e.IsFolder ? "文件夹" : !e.IsFile ? "待分类" : e.Group;
             if (!Config.Groups.Contains(key))
@@ -227,6 +228,7 @@ internal static class Icons
 }
 internal class Card : Window
 {
+    internal Func<bool>? Editing;
     public Box Box; public TextBlock? Weather;
     internal Func<Func<Rect, Rect>?>? SnapPreview;
     readonly FileSelection selection;
@@ -281,7 +283,7 @@ internal class Card : Window
     }
     public bool Same(Box b, Config other)
     {
-        if (b.Pending != Box.Pending || cfg.S.CardSizes.GetValueOrDefault(Box.Title) != other.S.CardSizes.GetValueOrDefault(b.Title) || Badges.Key(cfg, Box.Title) != Badges.Key(other, b.Title) || locked != IsLocked(other, b.Title) || canSecond != (other.S.Dual && ScreenMap.Read().Other.HasValue) || b.Title != Box.Title || b.Bounds != Box.Bounds || b.Columns != Box.Columns || b.Size != Box.Size || cfg.Glass != other.Glass || cfg.Opacity != other.Opacity || cfg.Current != other.Current || !b.Items.SequenceEqual(Box.Items))
+        if (b.Inner?.Signature != Box.Inner?.Signature || b.Pending != Box.Pending || cfg.S.CardSizes.GetValueOrDefault(Box.Title) != other.S.CardSizes.GetValueOrDefault(b.Title) || Badges.Key(cfg, Box.Title) != Badges.Key(other, b.Title) || locked != IsLocked(other, b.Title) || canSecond != (other.S.Dual && ScreenMap.Read().Other.HasValue) || b.Title != Box.Title || b.Bounds != Box.Bounds || b.Columns != Box.Columns || b.Size != Box.Size || cfg.Glass != other.Glass || cfg.Opacity != other.Opacity || cfg.Current != other.Current || !b.Items.SequenceEqual(Box.Items))
             return false;
         return Math.Abs(Left - b.Bounds.Left) < 1 && Math.Abs(Top - b.Bounds.Top) < 1;
     }
@@ -381,7 +383,7 @@ internal class Card : Window
         var emblem = Badges.Make(config, box.Title, r.Width < 220 ? 25 : 27);
         emblem.ToolTip = box.Title;
         Ui.Add(header, emblem);
-        var name = Ui.Text(box.Title.StartsWith("下载 · ") ? box.Title + "  " + box.Items.Length : box.Title, r.Width < 220 ? 13 : 16, "#FAFBFF", true);
+        var name = Ui.Text((box.Title.StartsWith("下载 · ") || box.Title == "安装包") ? box.Title + "  " + box.Items.Length : Sections.Caption(box.Title), r.Width < 220 ? 13 : 16, "#FAFBFF", true);
         name.ToolTip = box.Title + (locked ? " · 已固定" : "");
         name.Margin = new(4, 0, 0, 0);
         Ui.Add(header, name, 1);
@@ -431,12 +433,13 @@ internal class Card : Window
         {
             PreviewKeyDown += (_, e) => { if (IsActive && viewport.IsKeyboardFocusWithin && FileKey(e.Key, Keyboard.Modifiers, e.IsRepeat)) e.Handled = true; };
         }
+        var innerCells = box.Inner == null ? null : new Dictionary<string, Border>();
         int index = 0;
         var rows = Math.Max(1, (box.Items.Length + box.Columns - 1) / box.Columns);
         var rowHeight = Math.Max(LayoutEngine.Height(box.Size, box.Items, box.Title), Math.Floor((r.Height - LayoutEngine.Chrome) / rows));
         foreach (var item in box.Items)
         {
-            if (index % box.Columns == 0)
+            if (innerCells == null && index % box.Columns == 0)
                 grid.RowDefinitions.Add(new()
                 {
                     Height = new GridLength(rowHeight)
@@ -465,7 +468,7 @@ internal class Card : Window
             {
                 cell.Focusable = true;
                 cell.Cursor = Cursors.Arrow;
-                cell.ToolTip = item.Name + "\n单击选中，双击打开" + (recyclable ? "，Ctrl 多选，Delete 移到回收站" : "");
+                cell.ToolTip = item.Name + (item.Group == "安装包" ? "\n" + (item.IsDownload ? "下载目录" : "桌面") + " · 单击选中，双击运行" : "\n单击选中，双击打开") + (recyclable ? "，Ctrl 多选，Delete 移到回收站" : "");
                 System.Windows.Automation.AutomationProperties.SetName(cell, item.Name);
                 cell.MouseRightButtonDown += (_, _) => { cell.Focus(); SelectFile(cell, right: true); };
             }
@@ -545,21 +548,44 @@ internal class Card : Window
             }
             cell.AllowDrop = true;
             cell.Drop += (_, e) => { if (e.Data.GetData("GridDesk.Id") is string id) { act("move", item, id); e.Handled = true; } };
-            Ui.Add(grid, cell, index % box.Columns, index / box.Columns);
+            if (innerCells != null)
+                innerCells[item.Id] = cell;
+            else
+                Ui.Add(grid, cell, index % box.Columns, index / box.Columns);
             index++;
         }
-        var scroll = new ScrollViewer { Content = grid, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
+        FrameworkElement contents = box.Inner == null ? grid : box.Inner.Render(innerCells!,
+          (key, id) => act("append", new Entry("", key, "", ""), id));
+        var scroll = new ScrollViewer { Content = contents, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
+        scroll.PreviewMouseWheel += (_, args) =>
+        {
+            if (scroll.ScrollableHeight <= 0 || args.Delta == 0)
+                return;
+            if (box.Inner != null)
+            {
+                scroll.ScrollToVerticalOffset(box.Inner.Wheel(scroll.VerticalOffset, args.Delta, scroll.ScrollableHeight));
+                args.Handled = true;
+                return;
+            }
+            double row = scroll.VerticalOffset / rowHeight;
+            double target = args.Delta < 0 ? Math.Floor(row + .001) + 1 : Math.Ceiling(row - .001) - 1;
+            scroll.ScrollToVerticalOffset(Math.Clamp(target * rowHeight, 0, scroll.ScrollableHeight));
+            args.Handled = true;
+        };
+        SlimScroll.Install(scroll, true);
         viewport.Children.Add(scroll);
         if (hasFiles)
         {
-            scroll.Margin = new Thickness(7, 0, 7, 0);
+            scroll.Margin = new Thickness(5, 0, 2, 0);
             viewport.Children.Add(overlay);
             selection.Attach(this, viewport, overlay, grid, scroll, name);
             name.ToolTip = box.Title + " · 从图标间隙拖动框选，按 Ctrl 逐个增减，Delete 移到回收站";
         }
-        var tray = Ui.Frame(viewport, 15, Ui.Brush("#14FFFFFF"), "#38FFFFFF");
-        surface.Children.Add(tray);
-        AllowDrop = true;
+        if (box.Inner == null)
+            surface.Children.Add(Ui.Frame(viewport, 15, Ui.Brush("#14FFFFFF"), "#38FFFFFF"));
+        else
+            surface.Children.Add(viewport);
+        AllowDrop = box.Inner == null;
         Drop += (_, e) => { if (e.Data.GetData("GridDesk.Id") is string id) act("append", new Entry("", box.Title, "", ""), id); };
     }
     internal static Window MakeHint()
@@ -597,6 +623,11 @@ internal class Card : Window
     {
         if (locked || e.LeftButton != MouseButtonState.Pressed)
             return;
+        if (Editing?.Invoke() == true)
+        {
+            act("manage", null, null);
+            return;
+        }
         var p = new Point(Left, Top);
         Window? ghost = null;
         Func<Rect, Rect>? calculate = null;

@@ -30,7 +30,7 @@ internal sealed partial class Manager : Window
         categories.SelectionChanged += (_, _) => { resetScroll = true; RefreshRows(); };
         rule.SelectionChanged += (_, _) => { if (!loading && rule.SelectedItem is string r) { Draft.S.FileRule = r; RefreshRows(); } };
         layout.SelectionChanged += (_, _) => { if (!loading && layout.SelectedItem is string k) { Draft.S.Layout = k; Draft.S.ResetPins(ScreenMap.Read().Profile); } };
-        downloads.Click += (_, _) => Draft.IncludeDownloads = downloads.IsChecked == true;
+        downloads.Click += (_, _) => { Draft.IncludeDownloads = downloads.IsChecked == true; RefreshRows(); };
         twoScreens.Click += (_, _) => Draft.S.Dual = twoScreens.IsChecked == true;
         loginScene.SelectionChanged += (_, _) => { if (!loading && loginScene.SelectedIndex >= 0) Draft.LoginScene = loginScene.SelectedIndex == 0 ? "" : (string)loginScene.SelectedItem; };
         dockMode.SelectionChanged += (_, _) => { if (!loading && dockMode.SelectedItem is string k && k != Draft.S.DockMode) { Remember(); Draft.S.DockMode = k; Draft.S.WidgetCells.Clear(); } };
@@ -72,7 +72,27 @@ internal sealed partial class Manager : Window
         RefreshRows();
     }
     bool Seen(Entry item) => item.IsFile || Draft.Reviewed.Contains(item.Id);
-    bool Shows(Entry e) => Seen(e) && Draft.S.Show(e) && !Draft.S.Muted.Contains(Draft.Category(e));
+    bool Shows(Entry e) => Draft.Shows(e);
+    void ChoosePresentation(Button owner, string cat)
+    {
+        var popup = new ContextMenu();
+        foreach (var (label, hint) in new[] { ("框内分组", "满 6 项按需分"), ("独立卡片", "分别拖动"), ("图标平铺", "不分小框") })
+        {
+            var option = Ui.Option(label, () => { Remember(); Draft.S.Present(cat, label); RefreshRows(); });
+            option.IsChecked = Draft.S.Presentation(cat) == label;
+            option.InputGestureText = hint;
+            popup.Items.Add(option);
+        }
+        Flyouts.Style(popup, 234);
+        Flyouts.Open(popup, owner);
+    }
+    void ToggleMute(string key)
+    {
+        Remember();
+        if (!Draft.S.Muted.Remove(key))
+            Draft.S.Muted.Add(key);
+        RefreshRows();
+    }
     IEnumerable<Entry> Filtered() => Items.Where(e => (categories.SelectedIndex <= 0 || Draft.Category(e) == (string)categories.SelectedItem)
      && (Sections.SearchText(Draft, e) + (e.IsDownload ? " 下载" : "")).Contains(search.Text.Trim(), StringComparison.OrdinalIgnoreCase)
      && (filters.SelectedIndex switch
@@ -93,7 +113,7 @@ internal sealed partial class Manager : Window
     {
         Remember();
         foreach (var e in Filtered().ToList())
-        if (!value || Seen(e) || !Selection.Unclear(Draft, e))
+        if (!Draft.IsMuted(e))
             Change(e, value);
         RefreshRows();
     }
@@ -173,7 +193,7 @@ internal sealed partial class Manager : Window
         Count();
         if (filters.SelectedIndex == 3)
         {
-            var help = Light.T("核对建议分类，勾选后点「应用到桌面」即可加入当前场景。用途不明的请先选分类。", 12, Light.Blue);
+            var help = Light.T("勾选后会移出待归入。未选分类的会显示在「待分类」卡片。点「应用到桌面」保存。安装包在「安装包」卡片中管理。", 12, Light.Blue);
             help.TextWrapping = TextWrapping.Wrap;
             help.Margin = new(12, 10, 8, 10);
             rows.Items.Add(help);
@@ -182,7 +202,8 @@ internal sealed partial class Manager : Window
         {
             string cat = group.Key;
             bool mute = Draft.S.Muted.Contains(cat);
-            var head = Ui.GridOf(0, 108);
+            bool canSplit = Sections.CanSplit(cat), split = canSplit && Draft.S.SplitGroups.Contains(cat);
+            var head = Ui.GridOf(0, canSplit ? 116 : 1, 102);
             head.Margin = new(9, 5, 6, 3);
             var top = new StackPanel { Orientation = Orientation.Horizontal };
             bool open = IsOpen(cat);
@@ -215,9 +236,18 @@ internal sealed partial class Manager : Window
             Ui.Add(inner, fold, 1);
             Ui.Add(head, inner);
             icon.ToolTip = "更换分类图标";
-            var toggle = Light.B(mute ? "恢复整组" : "隐藏整组", () => { Remember(); if (mute) Draft.S.Muted.Remove(cat); else Draft.S.Muted.Add(cat); RefreshRows(); }, mute ? "\uE7B3" : "\uED1A");
-            toggle.Padding = new(5, 5, 5, 5);
-            Ui.Add(head, toggle, 1);
+            if (canSplit)
+            {
+                var divide = Light.B(Draft.S.Presentation(cat) + "  ▾", () => { }, "", "tint");
+                divide.Click += (_, _) => ChoosePresentation(divide, cat);
+                divide.FontSize = 12;
+                divide.Padding = new(5);
+                divide.ToolTip = "框内分组至少显示 6 项，且至少两组各有 2 项。单项直接平铺。";
+                Ui.Add(head, divide, 1);
+            }
+            var toggle = Light.B(mute ? "恢复整组" : "隐藏整组", () => ToggleMute(cat), mute ? "\uE7B3" : "\uED1A");
+            toggle.Padding = new(5);
+            Ui.Add(head, toggle, 2);
             var band = Ui.Frame(head, 8, Ui.Brush("#F1F5FB"), "#00FFFFFF");
             band.Margin = new(1, 4, 2, 2);
             rows.Items.Add(band);
@@ -234,27 +264,54 @@ internal sealed partial class Manager : Window
                     sub.HorizontalContentAlignment = HorizontalAlignment.Left;
                     sub.Padding = new(9, 6, 8, 6);
                     sub.ToolTip = visible ? "折叠子分类" : "展开子分类";
-                    rows.Items.Add(sub);
+                    var cardKey = Draft.CardGroup(section.First());
+                    if (cardKey != cat && (split || Draft.S.Muted.Contains(cardKey)))
+                    {
+                        var subLine = Ui.GridOf(0, 102);
+                        Ui.Add(subLine, sub);
+                        bool hidden = Draft.S.Muted.Contains(cardKey);
+                        var restore = Light.B(hidden ? "恢复此组" : "隐藏此组", () => ToggleMute(cardKey));
+                        restore.FontSize = 12;
+                        restore.Padding = new(4);
+                        restore.IsEnabled = !mute;
+                        Ui.Add(subLine, restore, 1);
+                        rows.Items.Add(subLine);
+                    }
+                    else
+                        rows.Items.Add(sub);
                     if (!visible)
                         continue;
                 }
                 foreach (var item in section.OrderByDescending(x => x.Modified).ThenBy(x => x.Name))
                 {
+                    bool hiddenHere = Draft.IsMuted(item);
                     var row = Ui.GridOf(38, 45, 0, 106, 134);
                     row.Margin = new(3, 0, 9, 0);
                     row.Height = 46;
-                    row.Opacity = mute ? .58 : 1;
+                    row.Opacity = hiddenHere ? .58 : 1;
                     var check = Light.Check();
                     check.IsChecked = Draft.S.Show(item);
-                    check.IsEnabled = !mute && (Seen(item) || !Selection.Unclear(Draft, item));
+                    check.IsEnabled = !hiddenHere;
+                    check.ToolTip = hiddenHere ? "先恢复此卡或整组，再修改勾选" : Selection.Unclear(Draft, item) ? "先放进待分类卡片，稍后可以再选分类" : "在当前场景展示";
+                    ToolTipService.SetShowOnDisabled(check, true);
                     System.Windows.Automation.AutomationProperties.SetName(check, item.Name);
-                    check.Click += (_, _) => { Remember(); Change(item, check.IsChecked == true); RefreshRows(); };
+                    void SelectItem(bool value)
+                    {
+                        bool incoming = !Seen(item) && filters.SelectedIndex == 3;
+                        Remember();
+                        Change(item, value);
+                        RefreshRows();
+                        if (incoming)
+                            summary.Text = value ? "已勾选 → " + Draft.CardGroup(item) + "，应用到桌面后生效" : "已暂不展示";
+                    }
+                    check.Checked += (_, _) => SelectItem(true);
+                    check.Unchecked += (_, _) => SelectItem(false);
                     Ui.Add(row, check);
                     var title = Light.T(item.Name, 14);
                     title.Margin = new(5, 0, 4, 0);
                     title.ToolTip = item.Path;
                     title.Cursor = Cursors.Hand;
-                    title.MouseLeftButtonDown += (_, _) => { if (check.IsEnabled) { Remember(); Change(item, !Draft.S.Show(item)); RefreshRows(); } };
+                    title.MouseLeftButtonDown += (_, _) => { if (check.IsEnabled) SelectItem(!Draft.S.Show(item)); };
                     var art = new Border { Width = 29, Height = 29 };
                     art.Loaded += (_, _) => { if (art.Child == null) Icons.Small(item, art); };
                     Ui.Add(row, art, 1);
@@ -271,7 +328,7 @@ internal sealed partial class Manager : Window
                     kind.Foreground = Ui.Brush(cat == Selection.Pending ? "#955412" : "#315E9D");
                     kind.FontSize = 12;
                     kind.Padding = new(11, 5, 11, 5);
-                    kind.ToolTip = (Draft.Categories.ContainsKey(item.Id) ? "你已指定分类" : cat == Selection.Pending ? "用途不明确，请选择分类" : cat == Selection.Helper ? "开发组件或辅助程序，默认不推荐" : "自动分类") + " · 影响所有场景";
+                    kind.ToolTip = (Draft.Categories.ContainsKey(item.Id) ? "你已指定分类" : cat == Selection.Pending ? "可先勾选，稍后再分类" : cat == Selection.Helper ? "开发组件或辅助程序，默认不推荐" : "自动分类") + " · 影响所有场景";
                     kind.Click += (_, _) => PickCategory(item, kind);
                     Ui.Add(row, kind, 4);
                     var menu = new ContextMenu();

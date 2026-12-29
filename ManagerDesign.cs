@@ -71,7 +71,7 @@ internal sealed partial class Manager
     void BuildShell(Config cfg)
     {
         Theme(this);
-        Title = "GridDesk 1.12";
+        Title = "GridDesk 1.16";
         Width = Math.Min(1080, SystemParameters.WorkArea.Width - 24);
         Height = Math.Min(780, SystemParameters.WorkArea.Height - 22);
         MinWidth = 750;
@@ -208,10 +208,12 @@ internal sealed partial class Manager
             tabs[i] = tab;
             tabsWrap.Children.Add(tab);
         }
-        var note = T("点击分组可折叠，搜索自动展开匹配项。勾选仅影响当前场景，分类在所有场景共用。", 12, Muted);
+        var note = T("点分类名可折叠，右侧可选框内分组、独立卡片或图标平铺。应用或取消后，拖动桌面大框标题即可整组吸附。", 12, Muted);
         note.TextWrapping = TextWrapping.Wrap;
         note.Margin = new(3, 10, 0, 0);
         dock(library, note, Dock.Bottom);
+        SlimScroll.Install(rows, false);
+        SlimScroll.Install(options, false);
         rows.Focusable = false;
         rows.SetValue(ScrollViewer.HorizontalScrollBarVisibilityProperty, ScrollBarVisibility.Disabled);
         rows.Background = Brushes.Transparent;
@@ -317,7 +319,7 @@ internal sealed partial class Manager
         var p = group(left, "\uE7F4", "屏幕与布局");
         toggle(p, twoScreens, ScreenMap.Read().Other != null ? "启用双屏分区" : "双屏分区（当前单屏）");
         line(p, "卡片排列", layout);
-        note(p, "拖动卡片标题或天气文字时，蓝色轮廓会预览落点。松手后自动对齐，固定的卡片优先保留位置。");
+        note(p, "应用或取消并关闭管理窗口后，拖动卡片标题或天气文字，蓝色轮廓会预览落点。松手后自动对齐，固定的卡片优先保留位置。");
         line(p, "挂件初始位置", dockMode);
         note(p, "初始位置只用于还没摆放过的挂件。两个挂件都能跨屏拖动，松手后自动记住位置，靠近网格线才吸附。滴答清单占 6 行 2 列，额度浮窗占 3 行 2 列。");
         p.Children.Add(B("恢复本场景挂件默认位置", () => { Remember(); Draft.S.WidgetCells.Clear(); }, "\uE777", "line"));
@@ -325,7 +327,7 @@ internal sealed partial class Manager
         p = group(left, "\uE8B7", "文件与场景");
         line(p, "文件自动显示规则", rule);
         toggle(p, downloads, "整理下载目录（所有场景）");
-        note(p, "只看第一层，按场景的文件规则展示。下载的安装包进入待归入，不会自动运行。");
+        note(p, "只看第一层，按场景的文件规则展示。安装包和散放的 EXE 单独成卡，双击才运行，可多选移到回收站。");
         p.Children.Add(B("清除本场景的文件例外", () => { Remember(); Draft.S.Off.RemoveWhere(k => k.StartsWith("file:")); Draft.S.On.RemoveWhere(k => k.StartsWith("file:")); RefreshRows(); }, "", "line"));
         p.Children.Add(B("复制当前场景", () => AddScene(true), "\uE8C8", "line"));
         p.Children.Add(B("移除当前场景", DeleteScene, "\uE74D", "warn"));

@@ -18,12 +18,12 @@ internal static class Selection
   (@"^(?:原神|鸣潮|英雄联盟|绝地求生|星际争霸|魔兽世界|我的世界|minecraft|valorant|dota 2|艾尔登法环|燕云十六声|鬼武者 Way of the Sword|Sekiro|Deadlock|Ninja Gaiden 4|Street Fighter 6)(?:$|[ ：™])|崩坏[：: ]?星穹铁道","游戏"),
   (@"^(?:zotero|endnote|mendeley|知网|知云|cajviewer|adobe acrobat|acrobat|typora|sumatrapdf|foxit pdf)(?:$|\b|阅读|翻译)","文献与写作"),
   (@"^(?:arcgis|arcmap|arccatalog|qgis|geoda|google earth|envi|supermap|mapinfo|saga gis)(?:$|\b)|^地理信息","地理与制图"),
-  (@"^(?:chatgpt|codex|claude|deepseek|千问|qianwen|通义|kimi|豆包|doubao|gemini|antigravity|workbuddy|zcode|copilot|ollama|cherry studio|lm studio|腾讯元宝|qoder)(?:$|[ \-（(])","AI 助手"),
+  (@"^(?:chatgpt|codex|claude|deepseek|千问|qianwen|通义|kimi|豆包|doubao|gemini|antigravity|workbuddy|zcode|copilot|ollama|cherry studio|lm studio|腾讯元宝|元宝|yuanbao|qoder|windsurf|manus|github copilot)(?:$|[ \-（(])","AI 助手"),
   (@"^(?:visual studio code|vs code|visual studio|python(?:3(?:\.\d+)?)?|pycharm|anaconda|rstudio|r x64|r i386|stata(?:se|mp|ic)?\d*|spss|ibm spss|mysql|postgresql|sql server|jupyter|git bash|git cmd|git gui|github desktop|matlab|positron|dbeaver|navicat|docker|datagrip|node\.js|idle|odbc data sources|py|wsl)(?:$|\b)","数据与编程"),
   (@"^(?:微信|weixin|wechat|qq|qqnt|telegram|discord|钉钉|飞书|腾讯会议|teams|microsoft teams|ms-teams|企业微信|kook|黑盒语音|oopz)$","社交通讯"),
   (@"^(?:microsoft edge|msedge|google chrome|chrome|firefox|mozilla firefox|vivaldi|brave|opera|iexplore|internet explorer)(?:$| beta$| dev$)|浏览器$","浏览器"),
   (@"^(?:youtube|哔哩哔哩|网易云音乐|qq音乐|potplayer|vlc|抖音|spotify|剪映|adobe photoshop|photoshop|obs studio|wallpaper engine|照片|媒体播放器|windows media player|wmplayer|相机|录音机|听歌识曲|K歌助手|davinci resolve|blackmagic raw player|nvidia broadcast)(?:$|\b|官方|直播|专业)","影音娱乐"),
-  (@"^(?:腾讯文档|notion|word|excel|powerpoint|wps|outlook|onenote|microsoft (?:word|excel|powerpoint|office)|onedrive|百度网盘|夸克网盘|123云盘|坚果云|icloud|邮箱|日历|便笺|滴答清单|todo|to do|visio|draw\.io|vivo办公套件|spreadsheet compare|power automate|olk|有道翻译)(?:$|\b)","日常办公"),
+  (@"^(?:腾讯文档|notion|word|excel|powerpoint|wps|outlook|onenote|microsoft (?:word|excel|powerpoint|office|outlook|visio|onenote|access|publisher|365)|winword|powerpnt|publisher|access|onedrive|百度网盘|夸克网盘|123云盘|坚果云|icloud|邮箱|日历|便笺|滴答清单|todo|to do|visio|draw\.io|vivo办公套件|spreadsheet compare|power automate|olk|有道翻译)(?:$|\b)","日常办公"),
   (@"^(?:msi afterburner|rivatuner(?: statistics server)?|nvidia app|迅雷|终端|terminal|windows terminal|windows powershell|powershell|wt|command prompt|control panel|run|administrative tools|magnify|narrator|on-screen keyboard|voiceaccess|livecaptions|task manager|file explorer|remote desktop connection|steps recorder|component services|computer management|dfrgui|disk cleanup|event viewer|iscsi initiator|memory diagnostics tool|performance monitor|print management|recoverydrive|registry editor|resource monitor|security configuration management|services|system configuration|system information|task scheduler|windows defender firewall|character map|wsl settings|snippingtool|winget|notepad|realtek audio console|mspaint|microsoft store|store|windows 备份|windows 安全中心|windows hdr 校准|game bar|画图|手机连接|快速助手|时钟|火绒安全软件|火绒日志|微信输入法|vivo远控pc|uu远程|设置|截图工具|记事本|计算器|7-zip|winrar|bandizip|nanazip|clash|flclash|everything|powertoys|sunshine|向日葵|todesk|fancontrol|anydesk|geek|nvidia control panel|amd software|3dmark|atk hub|soundswitch|inzone hub|vgn vhub|xHaptics Engine|Flydigi xHaptics Engine|图吧工具箱)(?:$|\b)","系统工具")
  }.Select(pair => (Rx(pair.pattern), pair.category)).ToArray();
     static readonly Regex RxExtraAI = Rx(@"^(cockpit[ -]?tools|cc[ -]?switch(?: desktop)?|lm ?studio|z ?code|work ?buddy|claude code|openclaw|trae)(?:$|\s|\()");
@@ -66,7 +66,7 @@ internal static class Selection
         if (e.IsFile || !c.Reviewed.Contains(e.Id) || Unclear(c, e))
             return null;
         string group = c.Category(e);
-        if (c.S.Muted.Contains(group) || group == Helper || e.Group == Helper)
+        if (c.IsMuted(e) || group == Helper || e.Group == Helper)
             return null;
         if (c.Current is "纯净" or "汇报")
             return null;

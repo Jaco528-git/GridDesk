@@ -28,8 +28,10 @@ internal static class Catalog
     static bool Match(string s, string pattern) => Regex.IsMatch(s, pattern, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
     public static string Classify(string name, string hint) => Selection.Classify(name, hint);
     static bool Noise(string name) => Match(name, @"卸载|解除安装|unins|uninstall|remove |readme|release notes|license|read me|许可证|使用说明|帮助|帮助文档|使用手册|更新日志|update service|updater|安装程序|安装包|repair|visual c\+\+|redistributable|runtime|\.net sdk|windows sdk|^griddesk$|^GridDesk|^pecofence$|^lumadock$|^启动文件夹$|troubleshoot|反馈中心|文档网站|safe mode|report bug|localization reference|skin format reference|^claude-(make|ssh)|^ms-teamsupdate|^copilotapp$|^start-antigravity|^make.*\.pdf|\.chm$|\.dll$|^setup|selfupdate|crashpad|squirrel|notificationhelper|^elevate");
+    internal static bool IsPackage(string ext) => ext is ".exe" or ".msi" or ".msix" or ".appx" or ".msixbundle" or ".appxbundle" or ".com" or ".msp" or ".appinstaller";
     public static string FileGroup(string p) => Path.GetExtension(p).ToLowerInvariant() switch
     {
+        string ext when IsPackage(ext) => "安装包",
         ".markdown" or ".mdx" or ".htm" or ".mhtml" or ".docm" or ".dotx" or ".pptm" or ".pps" or ".ppsx" or ".dps" or ".et" or ".xlsm" or ".odt" or ".odp" or ".ods" or ".pdf" or ".doc" or ".docx" or ".xlsx" or ".xls" or ".ppt" or ".pptx" or ".md" or ".txt" or ".rtf" or ".csv" or ".dta" or ".caj" or ".sav" or ".ipynb" or ".r" or ".py" or ".do" or ".tex" or ".json" or ".wps" or ".html" => "文档",
         ".jpg" or ".jpeg" or ".png" or ".gif" or ".bmp" or ".webp" or ".svg" or ".tiff" => "图片",
         ".zip" or ".rar" or ".7z" or ".gz" or ".tar" => "压缩包",
@@ -50,8 +52,14 @@ internal static class Catalog
                 return null;
             if (name.StartsWith("~$") || name.Equals("desktop", StringComparison.OrdinalIgnoreCase) && ext == ".ini")
                 return null;
-            if (desktop && !manual && !folder && (ext is ".msi" or ".msix" or ".appx" or ".msixbundle" or ".appxbundle"))
-                return new("installer:" + Hash(p.ToUpperInvariant() + "|" + File.GetCreationTimeUtc(p).Ticks), Path.GetFileName(p), p, Classify(name, p));
+            // Only loose files use file semantics. App registrations and shortcuts remain launchers.
+            if (desktop && !manual && !folder && IsPackage(ext))
+            {
+                if (flags.HasFlag(FileAttributes.ReparsePoint))
+                    return null;
+                string key = Hash(Path.GetFullPath(p).ToUpperInvariant() + "|" + File.GetCreationTimeUtc(p).Ticks);
+                return new("file:" + key, Path.GetFileName(p), p, "安装包", IsFile: true, Modified: File.GetLastWriteTimeUtc(p).Ticks);
+            }
             if (folder || ext is not (".lnk" or ".url" or ".exe" or ".appref-ms"))
             {
                 if (!desktop || manual)
@@ -59,7 +67,7 @@ internal static class Catalog
                 string fileKey = Hash(Path.GetFullPath(p).ToUpperInvariant() + "|" + File.GetCreationTimeUtc(p).Ticks);
                 return new("file:" + fileKey, Path.GetFileName(p), p, folder ? "文件夹" : FileGroup(p), true, false, folder);
             }
-            if (!manual && Noise(name) && !(desktop && ext == ".exe" && !name.Contains("uninst", StringComparison.OrdinalIgnoreCase)))
+            if (!manual && Noise(name))
                 return null;
             string target = p, args = "";
             if (ext == ".lnk")
@@ -85,7 +93,7 @@ internal static class Catalog
                 if (line != null)
                     target = line[4..].Trim();
             }
-            if (!manual && Noise(Path.GetFileNameWithoutExtension(target)) && !(desktop && ext == ".exe"))
+            if (!manual && Noise(Path.GetFileNameWithoutExtension(target)))
                 return null;
             if (!manual && !desktop && ext == ".lnk" && Match(target, @"\.(pdf|chm|txt|rtf|docx?|html?|md)$"))
                 return null;
@@ -146,16 +154,11 @@ internal static class Catalog
             var a = File.GetAttributes(path);
             if ((a & (FileAttributes.Hidden | FileAttributes.System | FileAttributes.ReparsePoint)) != 0)
                 return null;
-            string ext = Path.GetExtension(path).ToLowerInvariant(), name = Path.GetFileName(path);
+            string ext = Path.GetExtension(path).ToLowerInvariant();
             if (!a.HasFlag(FileAttributes.Directory))
             {
                 if (ext is ".lnk" or ".url" or ".appref-ms" or ".scf")
                     return null;
-                if (ext is ".exe" or ".msi" or ".msix" or ".appx" or ".msixbundle" or ".appxbundle" or ".com")
-                {
-                    var app = Path.GetFileNameWithoutExtension(path);
-                    return new("download:" + Hash(path.ToUpperInvariant() + "|" + File.GetCreationTimeUtc(path).Ticks), name, path, Classify(app, path), IsDownload: true);
-                }
             }
             return Parse(path, true) is Entry file ? file with
             {

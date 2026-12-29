@@ -11,9 +11,12 @@ internal static class Recycle
         if (!item.IsFile || !item.Id.StartsWith("file:") || string.IsNullOrWhiteSpace(folder))
             return false;
         string path = item.Path;
+        if (!item.IsFolder && Catalog.IsPackage(item.Ext) && (item.Group != "安装包" ||
+           string.Equals(path, Environment.ProcessPath, StringComparison.OrdinalIgnoreCase)))
+            return false;
         return Path.IsPathFullyQualified(path) && !path.StartsWith(@"\\") &&
          string.Equals(Path.GetDirectoryName(Path.GetFullPath(path)), Path.TrimEndingDirectorySeparator(folder), StringComparison.OrdinalIgnoreCase) &&
-         Path.GetFileName(path) == item.Name && path.IndexOf(':', 2) < 0 && item.Ext is not (".lnk" or ".url" or ".appref-ms" or ".exe");
+         Path.GetFileName(path) == item.Name && path.IndexOf(':', 2) < 0 && item.Ext is not (".lnk" or ".url" or ".appref-ms");
     }
     [StructLayout(LayoutKind.Sequential)]
     struct FileData
@@ -66,6 +69,7 @@ internal static class Recycle
             throw new IOException($"“{f.Name}”在确认期间发生了变化，本次操作已取消。");
         return Send(files, owner, f => Read(f) == stamps[f]);
     }
+
     [ComImport, Guid("947AAB5F-0A5C-4C13-B4D6-4BF7836FC9F8"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
     interface IOperation
     {
