@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <AllowUnsafeBlocks>false</AllowUnsafeBlocks>
+    <Nullable>enable</Nullable>
+    <PlatformTarget>x64</PlatformTarget>
+    <Company>GridDesk contributors</Company>
+    <Version>1.12.0</Version>
+    <Product>GridDesk</Product>
+    <Description>GridDesk</Description>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon Condition="Exists('GridDesk.ico')">GridDesk.ico</ApplicationIcon>
+    <DefaultItemExcludes>$(DefaultItemExcludes);artifacts/**;qa/**</DefaultItemExcludes>
+  </PropertyGroup>
+  <ItemGroup><Compile Remove="tests/**/*.cs" /><InternalsVisibleTo Include="GridDesk.Tests" /></ItemGroup>
+</Project>

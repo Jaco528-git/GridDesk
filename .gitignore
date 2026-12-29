@@ -1,0 +1,17 @@
+**/bin/
+**/obj/
+**/artifacts/
+**/qa/
+*.user
+*.suo
+.vs/
+*.pdb
+*.zip
+*.log
+settings*.json*
+session*.json*
+*.lnk
+.env
+*.pfx
+*.key
+*.pem
