@@ -1,0 +1,251 @@
+{
+  "schema": "griddesk.virtual.v1",
+  "demo": true,
+  "as_of_unix": 1800000000,
+  "sources": [
+    "desktop",
+    "downloads"
+  ],
+  "skipped": {
+    "hidden_or_temporary": 0,
+    "links_or_offline": 0,
+    "empty_media_folders": 0,
+    "unreadable": 0
+  },
+  "items": [
+    {
+      "id": "desktop-5442018b2967fb2b",
+      "source": "desktop",
+      "name": "今天要交",
+      "kind": "folder",
+      "group": "文件夹",
+      "size_bytes": null,
+      "modified_unix": 1800000000
+    },
+    {
+      "id": "desktop-fbbb047fd4c9e9f2",
+      "source": "desktop",
+      "name": "课程资料",
+      "kind": "folder",
+      "group": "文件夹",
+      "size_bytes": null,
+      "modified_unix": 1799976250
+    },
+    {
+      "id": "desktop-c9fe3d485f4687a8",
+      "source": "desktop",
+      "name": "会议记录",
+      "kind": "folder",
+      "group": "文件夹",
+      "size_bytes": null,
+      "modified_unix": 1799952500
+    },
+    {
+      "id": "desktop-da8d981b5016a953",
+      "source": "desktop",
+      "name": "说明书.pdf",
+      "kind": "document",
+      "group": "文档",
+      "size_bytes": 804980,
+      "modified_unix": 1799928750
+    },
+    {
+      "id": "desktop-1cab2ccebd23496f",
+      "source": "desktop",
+      "name": "讲稿.docx",
+      "kind": "document",
+      "group": "文档",
+      "size_bytes": 1006225,
+      "modified_unix": 1799905000
+    },
+    {
+      "id": "desktop-1a5bb4d674cba6f1",
+      "source": "desktop",
+      "name": "预算.xlsx",
+      "kind": "document",
+      "group": "文档",
+      "size_bytes": 1207470,
+      "modified_unix": 1799881250
+    },
+    {
+      "id": "desktop-2317885112f58933",
+      "source": "desktop",
+      "name": "课堂展示.pptx",
+      "kind": "document",
+      "group": "文档",
+      "size_bytes": 1408715,
+      "modified_unix": 1799857500
+    },
+    {
+      "id": "desktop-9e72c60ff9e810ff",
+      "source": "desktop",
+      "name": "笔记.md",
+      "kind": "document",
+      "group": "文档",
+      "size_bytes": 1609960,
+      "modified_unix": 1799833750
+    },
+    {
+      "id": "desktop-e65eb19c76bbce7b",
+      "source": "desktop",
+      "name": "样图.jpg",
+      "kind": "image",
+      "group": "图片",
+      "size_bytes": 1811205,
+      "modified_unix": 1799810000
+    },
+    {
+      "id": "desktop-619a71f347c77d83",
+      "source": "desktop",
+      "name": "录音.wav",
+      "kind": "audio",
+      "group": "音频",
+      "size_bytes": 2012450,
+      "modified_unix": 1799786250
+    },
+    {
+      "id": "desktop-c02e9f5599c89acf",
+      "source": "desktop",
+      "name": "新建链接.lnk",
+      "kind": "shortcut",
+      "group": "快捷方式",
+      "size_bytes": 2213695,
+      "modified_unix": 1799762500
+    },
+    {
+      "id": "downloads-0e75534e483970b7",
+      "source": "downloads",
+      "name": "培训材料",
+      "kind": "folder",
+      "group": "文件夹",
+      "size_bytes": null,
+      "modified_unix": 1800000000
+    },
+    {
+      "id": "downloads-01838e9d099748fc",
+      "source": "downloads",
+      "name": "图标素材",
+      "kind": "folder",
+      "group": "文件夹",
+      "size_bytes": null,
+      "modified_unix": 1799976250
+    },
+    {
+      "id": "downloads-da8d981b5016a953",
+      "source": "downloads",
+      "name": "说明书.pdf",
+      "kind": "document",
+      "group": "文档",
+      "size_bytes": 603735,
+      "modified_unix": 1799952500
+    },
+    {
+      "id": "downloads-42c0af31f7fb84b4",
+      "source": "downloads",
+      "name": "阅读清单.md",
+      "kind": "document",
+      "group": "文档",
+      "size_bytes": 804980,
+      "modified_unix": 1799928750
+    },
+    {
+      "id": "downloads-c14653fb7f8e3c2a",
+      "source": "downloads",
+      "name": "消息.html",
+      "kind": "document",
+      "group": "文档",
+      "size_bytes": 1006225,
+      "modified_unix": 1799905000
+    },
+    {
+      "id": "downloads-7efe85b68322d909",
+      "source": "downloads",
+      "name": "计划.docx",
+      "kind": "document",
+      "group": "文档",
+      "size_bytes": 1207470,
+      "modified_unix": 1799881250
+    },
+    {
+      "id": "downloads-ea23273bc4f90363",
+      "source": "downloads",
+      "name": "讲义.pdf",
+      "kind": "document",
+      "group": "文档",
+      "size_bytes": 1408715,
+      "modified_unix": 1799857500
+    },
+    {
+      "id": "downloads-641054af1ccdcc7b",
+      "source": "downloads",
+      "name": "对照表.xlsx",
+      "kind": "document",
+      "group": "文档",
+      "size_bytes": 1609960,
+      "modified_unix": 1799833750
+    },
+    {
+      "id": "downloads-50b192175068b48b",
+      "source": "downloads",
+      "name": "参考.png",
+      "kind": "image",
+      "group": "图片",
+      "size_bytes": 1811205,
+      "modified_unix": 1799810000
+    },
+    {
+      "id": "downloads-b7db202f2f9ee064",
+      "source": "downloads",
+      "name": "海报.webp",
+      "kind": "image",
+      "group": "图片",
+      "size_bytes": 2012450,
+      "modified_unix": 1799786250
+    },
+    {
+      "id": "downloads-3b82c831f794a035",
+      "source": "downloads",
+      "name": "图片集.zip",
+      "kind": "archive",
+      "group": "压缩包",
+      "size_bytes": 2213695,
+      "modified_unix": 1799762500
+    },
+    {
+      "id": "downloads-0ca0b0823f02c7a5",
+      "source": "downloads",
+      "name": "工具.exe",
+      "kind": "package",
+      "group": "安装包",
+      "size_bytes": 2414940,
+      "modified_unix": 1799738750
+    },
+    {
+      "id": "downloads-b8f6fb9ec66822ae",
+      "source": "downloads",
+      "name": "安装程序.msi",
+      "kind": "package",
+      "group": "安装包",
+      "size_bytes": 2616185,
+      "modified_unix": 1799715000
+    },
+    {
+      "id": "downloads-3dd60c4fcf72e809",
+      "source": "downloads",
+      "name": "视频.mp4",
+      "kind": "video",
+      "group": "视频",
+      "size_bytes": 2817430,
+      "modified_unix": 1799691250
+    },
+    {
+      "id": "downloads-03d79bc7be7e6c11",
+      "source": "downloads",
+      "name": "样本.bin",
+      "kind": "other",
+      "group": "其他文件",
+      "size_bytes": 3018675,
+      "modified_unix": 1799667500
+    }
+  ]
+}
