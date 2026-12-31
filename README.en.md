@@ -1,10 +1,10 @@
-# GridDesk 2.0 Beta 1
+# GridDesk 2.0 Beta 2
 
 Group Windows apps, desktop files and downloads into movable cards. Each scene remembers its own selections and layout. Grouping keeps files in their original folders.
 
-**[Download the Windows x64 portable build](https://github.com/Jaco528-git/GridDesk/releases/download/v2.0.0-beta.1/GridDesk-2.0.0-beta.1-win-x64.zip)** · [Release notes](https://github.com/Jaco528-git/GridDesk/releases/tag/v2.0.0-beta.1) · [SHA-256](https://github.com/Jaco528-git/GridDesk/releases/download/v2.0.0-beta.1/SHA256SUMS.txt) · [简体中文](README.md)
+**[Download Beta 2 for Windows x64](https://github.com/Jaco528-git/GridDesk/releases/download/v2.0.0-beta.2/GridDesk-2.0.0-beta.2-win-x64.zip)** · [Release notes](https://github.com/Jaco528-git/GridDesk/releases/tag/v2.0.0-beta.2) · [SHA-256](https://github.com/Jaco528-git/GridDesk/releases/download/v2.0.0-beta.2/SHA256SUMS.txt) · [简体中文](README.md)
 
-This is the first public beta of GridDesk 2.0, built with Rust and native Windows graphics. The UI is in Simplified Chinese. The portable build targets Windows 11 x64, is unsigned and does not require .NET. The [1.16.0 stable release](https://github.com/Jaco528-git/GridDesk/releases/tag/v1.16.0) is still available.
+Beta 2 adds opt-in discovery for portable apps and games. GridDesk uses Rust and native Windows graphics. The UI is in Simplified Chinese. The portable build targets Windows 11 x64, is unsigned and does not require .NET. The [1.16.0 stable release](https://github.com/Jaco528-git/GridDesk/releases/tag/v1.16.0) is still available.
 
 ![An example card with separate video and music groups](images/appearance.png)
 
@@ -24,6 +24,16 @@ This is the first public beta of GridDesk 2.0, built with Rust and native Window
 - **Weather.** Online weather is optional. When enabled, GridDesk sends the city you enter and the resulting coordinates to [Open-Meteo](https://open-meteo.com/).
 
 ![Collapsible application groups](images/home.png)
+
+## Portable apps and games
+
+Open **便携扫描** and choose a local folder. Review the proposed EXE, its source and category. Select **加入场景** and then **应用到桌面** to show an app. Existing shortcut targets are reused. A manual picker is available for ambiguous launchers. Scanning never runs instructions or moves files. Use `griddesk-cli desktop portable scan "D:\Games"` to preview one folder locally. The JSON includes full paths.
+
+![Portable app discovery and launch paths, using sample data](images/portable.png)
+
+Saved folders are checked periodically. New entries wait for your review. Removing a folder hides apps found only through that folder in every scene and leaves original files and shortcuts intact.
+
+**Upgrading from Beta 1** — Export settings under **启动与系统**, close settings, then exit from the tray using **退出并还原桌面**. Back up the old program and extract the entire Beta 2 archive into the same folder. Your saved scenes and layouts carry over. Scan folders start empty.
 
 ## CLI and source
 

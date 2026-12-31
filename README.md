@@ -1,10 +1,10 @@
-# <img src="images/icon.png" width="40" alt=""> GridDesk 2.0 Beta 1
+# <img src="images/icon.png" width="40" alt=""> GridDesk 2.0 Beta 2
 
 把 Windows 桌面和下载目录整理成能直接打开的分类卡片。文件留在原处，常用应用、文档、图片和安装包可以按场景分别展示。
 
-**[下载 Windows x64 试用包](https://github.com/Jaco528-git/GridDesk/releases/download/v2.0.0-beta.1/GridDesk-2.0.0-beta.1-win-x64.zip)**　·　[版本说明](https://github.com/Jaco528-git/GridDesk/releases/tag/v2.0.0-beta.1)　·　[SHA-256](https://github.com/Jaco528-git/GridDesk/releases/download/v2.0.0-beta.1/SHA256SUMS.txt)　·　[English](README.en.md)　·　[使用指南](GUIDE.md)
+**[下载 Beta 2 Windows x64 试用包](https://github.com/Jaco528-git/GridDesk/releases/download/v2.0.0-beta.2/GridDesk-2.0.0-beta.2-win-x64.zip)**　·　[版本说明](https://github.com/Jaco528-git/GridDesk/releases/tag/v2.0.0-beta.2)　·　[SHA-256](https://github.com/Jaco528-git/GridDesk/releases/download/v2.0.0-beta.2/SHA256SUMS.txt)　·　[English](README.en.md)　·　[使用指南](GUIDE.md)
 
-首个 2.0 公开测试版，使用 Rust 和 Windows 原生图形接口。适用于 Windows 11 x64，界面为简体中文。便携包未签名，无需另装 .NET。希望继续使用稳定版的用户可以下载 [1.16.0](https://github.com/Jaco528-git/GridDesk/releases/tag/v1.16.0)。
+Beta 2 新增「便携扫描」，支持从自选目录发现游戏和免安装软件。GridDesk 使用 Rust 和 Windows 原生图形接口。适用于 Windows 11 x64，界面为简体中文。便携包未签名，无需另装 .NET。希望继续使用稳定版的用户可以下载 [1.16.0](https://github.com/Jaco528-git/GridDesk/releases/tag/v1.16.0)。
 
 ![卡片外观示例，视频和音乐按小组排在同一张卡片里](images/appearance.png)
 
@@ -15,6 +15,8 @@
 3. 先点「预览布局」，再点「应用到桌面」。拖动卡片标题可以换位置或切换显示器。关闭设置窗口后，卡片继续运行。
 
 **恢复 Windows 桌面**　右击托盘图标，选择「退出并还原桌面」。如果托盘入口不可用，在解压目录运行 `.\GridDesk.exe --restore`。只想暂时收起卡片，可在「启动与系统」里暂停。
+
+> **从 Beta 1 升级**　先在「启动与系统」导出设置。关闭设置窗口，在托盘选择「退出并还原桌面」。备份旧程序后，将完整试用包解压到原安装目录，再启动 GridDesk。场景和布局沿用本机配置，便携扫描目录默认留空。
 
 > **从 1.x 升级**　请保留旧版和配置，先关闭旧版自启，再退出旧版。2.0 使用独立目录，不会自动迁移 1.x 的设置。试用满意后再开启新版的「开机自启」。如需退回，先关闭新版自启并退出还原，再启动旧版。
 
@@ -27,6 +29,14 @@
 - 搜索自动展开命中项，清空搜索后恢复原来的折叠状态。批量勾选只影响当前筛选结果。
 - 新发现的应用先进入「待归入」。可以接受分类建议，也可以自己改。Steam 只统计本机已安装的内容，游戏和软件分开显示。
 - 「日常」和「娱乐」是两个初始场景。可新建、复制和改名。每个场景单独保存应用勾选、小组、文件规则和布局。
+
+## 找出免安装软件和游戏
+
+在左侧「便携扫描」添加游戏库或软件目录。GridDesk 会优先匹配启动说明里的 EXE，跳过常见更新器和辅助程序，按目标路径识别已有快捷方式。查看路径和推荐大类，点「加入场景」后再点「应用到桌面」。若多个程序都可能是入口，请用「手动选程序」。[查看扫描范围和 CLI 用法](GUIDE.md#便携扫描)。
+
+![便携扫描列出候选程序、启动依据和路径，支持逐项归类和加入场景](images/portable.png)
+
+保存目录后，GridDesk 会定期检查新入口。移除扫描目录会让仅从这里发现的应用从各场景消失，原文件和 Windows 快捷方式会保留。
 
 ## 文件始终留在原目录
 

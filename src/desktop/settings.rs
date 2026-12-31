@@ -1,11 +1,16 @@
 //! Persistent settings navigation. All pages share one scene draft.
 use super::*;
 pub const RAIL: f32 = 204.;
-const ITEMS: [(Cmd, &str, &str); 7] = [
+const ITEMS: [(Cmd, &str, &str); 8] = [
     (
         Cmd::Open,
         "应用管理",
         "应用 程序 勾选 分类 待归入 游戏 Steam",
+    ),
+    (
+        Cmd::Portable,
+        "便携扫描",
+        "便携扫描 游戏 绿色软件 自定义目录 启动路径 免安装",
     ),
     (
         Cmd::Files,
@@ -141,25 +146,40 @@ pub fn rail(p: &Painter, s: &State, h: f32, hits: &mut Hits) {
         add(Cmd::ClearSearch, b);
     }
     let mut y = 103.;
+    let pitch = ((h - 178.) / 8.).min(41.);
     let query = m.nav_query.trim().to_lowercase();
     for (i, (cmd, title, keywords)) in ITEMS.iter().enumerate() {
         if !keywords.to_lowercase().contains(&query) {
             continue;
         }
-        let b = r(10., y, RAIL - 20., 38.);
+        let b = r(10., y, RAIL - 20., pitch - 3.);
         let selected = active == *cmd;
         let hot = s.hover == Some(Action::Apps(*cmd));
         if selected || hot {
             p.fill(b, 6., if selected { 0xe1ebf8 } else { 0xecf1f7 }, 1.);
         }
         if selected {
-            p.fill(r(10., y + 9., 3., 20.), 1.5, BLUE, 1.);
+            p.fill(r(10., b.cy() - 10., 3., 20.), 1.5, BLUE, 1.);
         }
         let c = if selected { 0x1557ac } else { 0x2b394c };
-        symbol(p, i, 32., b.cy(), c);
-        p.text(title, r(53., y, RAIL - 67., 38.), 13.5, c, selected, false);
+        if *cmd == Cmd::Portable {
+            p.ring(30., b.cy() - 1., 5.6, c, 1.5);
+            p.line(34., b.cy() + 3., 39., b.cy() + 8., c, 1.5);
+            p.line(27., b.cy() - 1., 33., b.cy() - 1., c, 1.25);
+            p.line(30., b.cy() - 4., 30., b.cy() + 2., c, 1.25);
+        } else {
+            symbol(p, i.saturating_sub(1), 32., b.cy(), c);
+        }
+        p.text(
+            title,
+            r(53., y, RAIL - 67., pitch - 3.),
+            13.5,
+            c,
+            selected,
+            false,
+        );
         add(*cmd, b);
-        y += 41.;
+        y += pitch;
     }
     if y == 103. {
         p.text(

@@ -91,12 +91,17 @@ pub fn open(item: &Item, locate: bool) -> DResult<()> {
             CoTaskMemFree(Some(pidl.cast()));
             res?;
         } else {
+            let work = if item.id.starts_with("portable:") {
+                Some(wide(&super::portable::working_dir(&item.path)?))
+            } else {
+                None
+            };
             let rc = ShellExecuteW(
                 None,
                 w!("open"),
                 PCWSTR(path.as_ptr()),
                 PCWSTR::null(),
-                PCWSTR::null(),
+                work.as_ref().map_or(PCWSTR::null(), |w| PCWSTR(w.as_ptr())),
                 SW_SHOWNORMAL,
             );
             if rc.0 as isize <= 32 {

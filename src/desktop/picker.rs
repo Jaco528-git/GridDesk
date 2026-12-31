@@ -325,6 +325,10 @@ impl Manager {
             self.file_scroll(forward, amount, h);
             return;
         }
+        if self.extra == Some(Cmd::Portable) {
+            self.source_scroll(forward, amount, h);
+            return;
+        }
         if self.extra.is_some() || self.replace.is_some() {
             return;
         }

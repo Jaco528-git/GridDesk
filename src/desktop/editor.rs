@@ -183,8 +183,7 @@ impl Manager {
                 } else {
                     None
                 };
-                let mut lib = Library::load()?;
-                discover::manual(&mut lib, &self.p.manual);
+                let lib = Library::load_with(&self.p)?;
                 self.lib = Rc::new(lib);
                 self.query.clear();
                 self.scope = 0;
@@ -195,6 +194,7 @@ impl Manager {
                         .iter()
                         .position(|a| a.path.eq_ignore_ascii_case(&path))
                 {
+                    self.extra = None;
                     self.query = self.lib.apps[i].title.clone();
                     self.set(i, true);
                 }

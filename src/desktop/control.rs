@@ -3,7 +3,7 @@ use super::{DResult, backup, data::*, grid, layout, screens};
 use griddesk_preview::{Catalog, Source};
 use serde_json::{Value, json};
 use std::path::Path;
-fn opaque(id: &str) -> String {
+pub(super) fn opaque(id: &str) -> String {
     use std::hash::{Hash, Hasher};
     let mut h = std::collections::hash_map::DefaultHasher::new();
     id.hash(&mut h);
@@ -44,11 +44,31 @@ pub fn run(args: &[String]) -> DResult<Value> {
     let initial = p.clone();
     let mut style = crate::input::load();
     let original_style = style.clone();
-    let lib = Library::load()?;
+    if let ["portable", "scan", path] = tokens.as_slice() {
+        if apply {
+            return Err("scan 只读，保存目录请用 add".into());
+        }
+        p.portable_roots.clear();
+        super::portable::add(&mut p.portable_roots, path)?;
+        let lib = Library::load_with(&p)?;
+        return Ok(json!({"applied":false,"roots":lib.portable}));
+    }
+    let mut lib = Library::load_with(&p)?;
     let map = screens::read()?;
     let mut count = 1;
     let args = tokens.as_slice();
     match args {
+        ["portable"] if !apply => return Ok(json!({"roots":lib.portable})),
+        ["portable", op @ ("add" | "remove"), path] => {
+            if *op == "add" {
+                super::portable::add(&mut p.portable_roots, path)?;
+            } else {
+                if !p.portable_roots.remove(*path) {
+                    return Err("目录未添加，请按清单中的路径移除".into());
+                }
+            }
+            super::portable::scan(&mut lib, &p.portable_roots);
+        }
         ["status"] => {
             return Ok(
                 json!({"version":env!("CARGO_PKG_VERSION"),"current":p.view().name,"scenes":p.views.iter().map(|v|&v.name).collect::<Vec<_>>(),"apps":lib.apps.len(),"pending":lib.pending(&p),"monitors":map.list.len(),"running":super::active(),"paused":super::session::paused()}),
@@ -76,6 +96,9 @@ pub fn run(args: &[String]) -> DResult<Value> {
         }
         ["restore", path] => {
             (p, style) = backup::import(Path::new(path))?;
+            if p.portable_roots != initial.portable_roots {
+                lib = Library::load_with(&p)?;
+            }
         }
         ["create", name] => p.create(name, false)?,
         ["switch", name] => {
@@ -245,6 +268,9 @@ pub fn run(args: &[String]) -> DResult<Value> {
         return Ok(json!({"scene":p.view().name,"cards":cards}));
     }
     let mut result = json!({"applied":false,"scene":p.view().name,"cards":groups.len(),"operation":args[0],"changed":p!=initial||style!=crate::input::load(),"items":count});
+    if args[0] == "portable" {
+        result["roots"] = json!(lib.portable);
+    }
     if apply {
         if Prefs::read()? != initial || crate::input::load() != original_style {
             return Err("配置已变化，请重新预览".into());

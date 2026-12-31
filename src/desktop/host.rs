@@ -468,8 +468,8 @@ impl Host {
         }
         self.style = crate::input::load();
         self.map = screens::read()?;
-        if apps {
-            self.lib = Library::load()?;
+        if apps || self.prefs.portable_roots != saved.portable_roots {
+            self.lib = Library::load_with(&self.prefs)?;
         }
         if let Err(e) = self.rebuild() {
             self.prefs = saved;

@@ -29,6 +29,7 @@ const HELP:&str="GridDesk 2.0 desktop trial
   griddesk.exe --desktop     Apply live cards with recovery helper
   griddesk.exe --restore     Exit and restore prior desktop icons
   griddesk.exe --apps        Open app choices
+  griddesk.exe --portable    Review portable software and game folders
   griddesk.exe --scenes      Manage scenes and weather
   griddesk.exe --desktop-test  Test hidden panes without switching
   griddesk.exe --local               Read-only Desktop + Downloads
@@ -71,6 +72,12 @@ fn render(args: &[String]) -> Outcome {
             "--files" => {
                 let mut m = desktop::manager::Manager::panel_example()?;
                 m.demo_files();
+                s.manager = Some(m);
+                s.managing = true;
+            }
+            "--portable" => {
+                let mut m = desktop::manager::Manager::panel_example()?;
+                m.demo_portable();
                 s.manager = Some(m);
                 s.managing = true;
             }
@@ -196,10 +203,10 @@ fn execute(args: &[String]) -> Outcome {
             }
         }
         Some(
-            "--apps" | "--pending" | "--scenes" | "--desktop" | "--login" | "--startup-status"
-            | "--layout-proof" | "--desktop-inspect" | "--test-guard" | "--desktop-test"
-            | "--restore-guard" | "--restore" | "--menu-test" | "--steam-status" | "--weather-test"
-            | "--desktop-status",
+            "--apps" | "--pending" | "--scenes" | "--portable" | "--desktop" | "--login"
+            | "--startup-status" | "--layout-proof" | "--desktop-inspect" | "--test-guard"
+            | "--desktop-test" | "--restore-guard" | "--restore" | "--menu-test" | "--steam-status"
+            | "--weather-test" | "--desktop-status",
         ) => desktop::mode(args)?,
         _ => return Err(HELP.into()),
     }
@@ -229,6 +236,7 @@ fn main() {
                     | "--restore"
                     | "--style"
                     | "--apps"
+                    | "--portable"
                     | "--local"
                     | "--pending"
                     | "--scenes"

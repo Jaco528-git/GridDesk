@@ -83,6 +83,8 @@ pub struct Library {
     pub menu_roots: Vec<PathBuf>,
     #[serde(skip)]
     pub steam: super::steam::Catalog,
+    #[serde(skip)]
+    pub portable: Vec<super::portable::Report>,
 }
 #[derive(Clone, Default, Serialize, Deserialize, Debug, PartialEq)]
 #[serde(default)]
@@ -120,6 +122,8 @@ pub struct Prefs {
     pub categories: BTreeMap<String, String>,
     pub reviewed: BTreeSet<String>,
     pub manual: BTreeSet<String>,
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    pub portable_roots: BTreeSet<String>,
     pub custom: BTreeSet<String>,
     pub downloads: Option<bool>,
 }
@@ -143,6 +147,7 @@ impl Default for Prefs {
             categories: Default::default(),
             reviewed: Default::default(),
             manual: Default::default(),
+            portable_roots: Default::default(),
             custom: Default::default(),
             downloads: None,
         }
@@ -470,6 +475,9 @@ pub(super) fn guess(n: &str) -> &'static str {
 }
 impl Library {
     pub fn load() -> DResult<Self> {
+        Self::load_with(&Prefs::read()?)
+    }
+    pub fn load_with(p: &Prefs) -> DResult<Self> {
         let file = local()?.join("import-117.json");
         let mut lib: Self = if file.exists() {
             read_json(&file)?
@@ -546,10 +554,9 @@ impl Library {
             });
         }
         super::discover::installed(&mut lib, &mut seen, &mut labels);
-        if let Ok(p) = Prefs::read() {
-            super::discover::manual(&mut lib, &p.manual);
-        }
+        super::discover::manual(&mut lib, &p.manual);
         super::steam::scan(&mut lib);
+        super::portable::scan(&mut lib, &p.portable_roots);
         for a in &mut lib.apps {
             if a.sub.is_empty() {
                 a.sub = super::discover::suggest_sub(&a.category, &a.title).into();

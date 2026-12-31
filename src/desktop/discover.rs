@@ -249,10 +249,23 @@ pub(super) fn dialog(mode: &str) -> DResult<Option<String>> {
                 pszSpec: w!("*.json"),
             }
         };
-        d.SetFileTypes(&[filter])?;
-        d.SetOptions(
-            d.GetOptions()? | FOS_FORCEFILESYSTEM | FOS_DONTADDTORECENT | FOS_NODEREFERENCELINKS,
-        )?;
+        if mode == "folder" {
+            d.SetOptions(
+                d.GetOptions()?
+                    | FOS_FORCEFILESYSTEM
+                    | FOS_DONTADDTORECENT
+                    | FOS_PICKFOLDERS
+                    | FOS_PATHMUSTEXIST,
+            )?;
+        } else {
+            d.SetFileTypes(&[filter])?;
+            d.SetOptions(
+                d.GetOptions()?
+                    | FOS_FORCEFILESYSTEM
+                    | FOS_DONTADDTORECENT
+                    | FOS_NODEREFERENCELINKS,
+            )?;
+        }
         if save {
             d.SetDefaultExtension(w!("json"))?;
             d.SetFileName(w!("GridDesk-backup.json"))?;

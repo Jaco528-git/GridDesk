@@ -12,6 +12,7 @@ mod host;
 mod layout;
 pub mod manager;
 mod paint;
+mod portable;
 mod proof;
 mod screens;
 mod session;
@@ -61,7 +62,9 @@ fn write_json<T: Serialize>(path: &Path, value: &T) -> DResult<()> {
 }
 pub fn mode(args: &[String]) -> DResult<()> {
     match args.first().map(String::as_str) {
-        Some("--apps" | "--pending" | "--scenes") => Ok(crate::window::run(false, None)?),
+        Some("--apps" | "--pending" | "--scenes" | "--portable") => {
+            Ok(crate::window::run(false, None)?)
+        }
         Some("--desktop") => host::run(),
         Some("--startup-status") => {
             println!("startup={:?}", startup::status());

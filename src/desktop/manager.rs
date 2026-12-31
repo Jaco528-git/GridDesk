@@ -8,6 +8,8 @@ mod panel;
 mod picker;
 #[path = "preferences.rs"]
 mod preferences;
+#[path = "sources.rs"]
+mod sources;
 pub use files::FileCmd;
 #[path = "editor.rs"]
 mod editor;
@@ -40,6 +42,13 @@ pub enum Cmd {
     Import,
     Pause,
     Files,
+    Portable,
+    AddRoot,
+    RemoveRoot,
+    RescanRoots,
+    RootStep(bool),
+    ResultStep(bool),
+    Review(usize),
     Browser,
     Search,
     ClearSearch,
@@ -79,6 +88,8 @@ pub struct Manager {
     preview: Option<preferences::Plan>,
     restoring: Option<(Prefs, crate::layout::Style, Prefs)>,
     files: files::List,
+    root_index: usize,
+    candidate_offset: usize,
     scan_time: std::time::Instant,
     scope: usize,
     offset: usize,
@@ -96,8 +107,8 @@ impl std::fmt::Debug for Manager {
 }
 impl Manager {
     pub fn new(pending: bool) -> DResult<Self> {
-        let lib = Library::load()?;
         let p = Prefs::read()?;
+        let lib = Library::load_with(&p)?;
         let scope = if pending && lib.pending(&p) > 0 { 2 } else { 0 };
         Ok(Self {
             lib: Rc::new(lib),
@@ -116,6 +127,8 @@ impl Manager {
             preview: None,
             restoring: None,
             files: Default::default(),
+            root_index: 0,
+            candidate_offset: 0,
             scan_time: std::time::Instant::now(),
             filtered_open: Default::default(),
             query: String::new(),
@@ -153,6 +166,8 @@ impl Manager {
             preview: None,
             restoring: None,
             files: Default::default(),
+            root_index: 0,
+            candidate_offset: 0,
             scan_time: std::time::Instant::now(),
             filtered_open: Default::default(),
             query: String::new(),
@@ -281,8 +296,7 @@ impl Manager {
             && self.replace.is_none()
         {
             self.scan_time = std::time::Instant::now();
-            if let Ok(mut lib) = Library::load() {
-                crate::desktop::discover::manual(&mut lib, &self.p.manual);
+            if let Ok(lib) = Library::load_with(&self.p) {
                 self.lib = Rc::new(lib);
                 return true;
             }
@@ -458,6 +472,14 @@ impl Manager {
             current.downloads = self.p.downloads;
         }
         current.views = views;
+        if self.p.portable_roots != self.base.portable_roots {
+            if current.portable_roots != self.base.portable_roots
+                && current.portable_roots != self.p.portable_roots
+            {
+                return Err("扫描目录已在其他窗口修改，请重开设置。".into());
+            }
+            current.portable_roots.clone_from(&self.p.portable_roots);
+        }
         current.manual.extend(self.p.manual.iter().cloned());
         current.custom.extend(self.p.custom.iter().cloned());
         for id in self.base.categories.keys() {
@@ -559,6 +581,12 @@ impl Manager {
                 }
                 self.nav_edit = true;
             }
+            Cmd::AddRoot
+            | Cmd::RemoveRoot
+            | Cmd::RescanRoots
+            | Cmd::RootStep(_)
+            | Cmd::ResultStep(_)
+            | Cmd::Review(_) => self.sources(cmd, height)?,
             Cmd::File(op) => self.file_action(op, height)?,
             Cmd::Downloads => {
                 self.p.downloads = Some(!self.p.downloads.unwrap_or(self.lib.downloads));
@@ -651,6 +679,7 @@ pub fn handle(s: &mut State, cmd: Cmd) {
         | Cmd::Appearance
         | Cmd::Layout
         | Cmd::System
+        | Cmd::Portable
         | Cmd::Files
         | Cmd::Browser => {
             if s.manager.is_none() {
@@ -674,7 +703,7 @@ pub fn handle(s: &mut State, cmd: Cmd) {
             s.drag = None;
             match cmd {
                 Cmd::Panel(Op::Open) => m.scenes(),
-                Cmd::Layout | Cmd::System | Cmd::Files => {
+                Cmd::Layout | Cmd::System | Cmd::Files | Cmd::Portable => {
                     m.extra = Some(cmd);
                     if cmd == Cmd::Files
                         && let Err(e) = m.load_files()
@@ -767,6 +796,10 @@ fn contents(p: &Painter, s: &State, w: f32, h: f32, hits: &mut Hits) {
         }
         if cmd == Cmd::Files {
             files::draw(&mut ui, m, w, h);
+            return;
+        }
+        if cmd == Cmd::Portable {
+            sources::draw(&mut ui, m, w, h);
             return;
         }
         settings::details(&mut ui, m, w, h, cmd);

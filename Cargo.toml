@@ -1,6 +1,6 @@
 [package]
 name = "griddesk-preview"
-version = "2.0.0-beta.1"
+version = "2.0.0-beta.2"
 edition = "2024"
 license = "MIT"
 publish = false
@@ -30,7 +30,7 @@ windows-core = "=0.62.2"
 windows-numerics = "=0.3.1"
 png = "0.17"
 windows = { version = "=0.62.2", features = [
-    "Win32_Foundation", "Win32_Networking_WinHttp", "Win32_System_SystemInformation", "Win32_Storage_FileSystem",
+    "Win32_Foundation", "Win32_Globalization", "Win32_Networking_WinHttp", "Win32_System_SystemInformation", "Win32_Storage_FileSystem",
     "Win32_Graphics_Direct2D", "Win32_Graphics_Direct2D_Common",
     "Win32_Graphics_Direct3D", "Win32_Graphics_Direct3D11",
     "Win32_Graphics_DirectComposition", "Win32_Graphics_DirectWrite",

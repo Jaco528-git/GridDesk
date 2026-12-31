@@ -34,6 +34,9 @@ pub fn import(file: &Path) -> DResult<(Prefs, Style)> {
     let mut p = raw.preferences.normalized()?;
     p.weather.online = false;
     let current = Prefs::read()?;
+    if !p.portable_roots.is_subset(&current.portable_roots) {
+        return Err("请先在便携扫描中确认备份包含的目录。".into());
+    }
     if p.manual.iter().any(|path| !current.manual.contains(path)) {
         return Err("备份含本机未确认的应用路径，请先手动添加相应应用。".into());
     }

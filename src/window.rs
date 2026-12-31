@@ -543,11 +543,14 @@ pub fn run(smoke: bool, board: Option<Board>) -> Result<()> {
         if !smoke
             && matches!(
                 mode.as_str(),
-                "" | "--style" | "--apps" | "--pending" | "--scenes" | "--local"
+                "" | "--style" | "--apps" | "--pending" | "--scenes" | "--portable" | "--local"
             )
         {
             let mut mgr = crate::desktop::manager::Manager::new(mode == "--pending")
                 .map_err(|e| Error::new(E_FAIL, e.to_string()))?;
+            if mode == "--portable" {
+                mgr.portable();
+            }
             if mode == "--scenes" {
                 mgr.scenes();
             }
@@ -661,7 +664,7 @@ pub fn run(smoke: bool, board: Option<Board>) -> Result<()> {
         if input::hit(&a.s,&a.hits,(area.cx(),area.cy())).map(|s|s.0)!=Some(action){return Err(Error::new(E_FAIL,"scene target mismatch"));}
         input::down(&mut a.s,&a.hits,(area.cx(),area.cy()));a.paint(hwnd)?;
      }
-     for cmd in [AppCmd::System,AppCmd::Layout,AppCmd::Preview,AppCmd::Cancel,AppCmd::Files,AppCmd::Browser,AppCmd::Appearance,AppCmd::Open,AppCmd::Search,AppCmd::Open] {
+     for cmd in [AppCmd::System,AppCmd::Layout,AppCmd::Preview,AppCmd::Cancel,AppCmd::Portable,AppCmd::Files,AppCmd::Browser,AppCmd::Appearance,AppCmd::Open,AppCmd::Search,AppCmd::Open] {
         let ac=Action::Apps(cmd);
         let (_,b)=a.hits.iter().copied().find(|(c,_)|*c==ac).ok_or_else(||Error::new(E_FAIL,"missing settings navigation"))?;
         input::down(&mut a.s,&a.hits,(b.cx(),b.cy()));a.paint(hwnd)?;
@@ -672,6 +675,7 @@ pub fn run(smoke: bool, board: Option<Board>) -> Result<()> {
           a.key(VK_ESCAPE,false);a.paint(hwnd)?;
         }
         if cmd==AppCmd::Browser && !a.s.browsing{return Err(Error::new(E_FAIL,"file navigation failed"));}
+        if cmd==AppCmd::Portable && !a.hits.iter().any(|(c,_)|*c==Action::Apps(AppCmd::AddRoot)){return Err(Error::new(E_FAIL,"missing folder picker"));}
         if cmd==AppCmd::System && !a.hits.iter().any(|(c,_)|*c==Action::Apps(AppCmd::AutoStart)){return Err(Error::new(E_FAIL,"missing autostart switch"));}
         if cmd==AppCmd::Appearance && !a.hits.iter().any(|(c,_)|*c==Action::Save){return Err(Error::new(E_FAIL,"missing style save"));}
      }
